@@ -408,29 +408,7 @@ async function viewHome() {
       <small>${count ? `${count} منتج` : (Object.values(c.subs).join(' • ') || 'تشكيلة متنوعة')}</small></a>`;
   };
   app().innerHTML = `
-    <section class="hero">
-      ${spark('s1')}${spark('s2')}${spark('s3')}${spark('s4')}
-      <div class="hero-inner">
-        <div class="hero-copy">
-          <span class="hero-eyebrow">✦ أهلًا بيك في 2M1V</span>
-          <h1>اختاري اللي يليق بيكي…<br><span class="hl">وادفعي عند الاستلام</span></h1>
-          <p>ملابس وجزم وشنط مختارة بعناية من محلات موثوقة، توصيل لكل المحافظات،
-             وتأكيد للأوردر قبل الشحن.</p>
-          <div class="hero-btns">
-            <a class="btn" href="#/category/clothes">تسوقي دلوقتي</a>
-            <a class="btn ghost" href="#/" onclick="document.getElementById('cats').scrollIntoView({behavior:'smooth'});return false">شوفي الأقسام</a>
-          </div>
-        </div>
-        <div class="hero-visual">
-          <div class="arch">${heroMain
-            ? `<img src="${esc(heroMain.image_url)}" alt="${esc(heroMain.name)}">`
-            : '<span class="arch-ph">2M1V</span>'}</div>
-          <div class="arch-small">${heroSmall
-            ? `<img src="${esc(heroSmall.image_url)}" alt="${esc(heroSmall.name)}" loading="lazy">`
-            : 'الدفع<br>عند الاستلام'}</div>
-        </div>
-      </div>
-    </section>
+    <div class="brand-strip">✦ <span>2M1V</span> — ملابس • جزم • شنط — الدفع عند الاستلام ✦</div>
     ${marquee()}
     <div class="section-head" id="cats">
       <h2>تسوقي حسب القسم</h2>
