@@ -33,9 +33,11 @@ function toast(msg) {
   const t = $('#toast'); t.textContent = msg; t.hidden = false;
   clearTimeout(t._h); t._h = setTimeout(() => { t.hidden = true; }, 3500);
 }
+function prodImages(p){ const arr=Array.isArray(p.images)?p.images.filter(Boolean):[]; return arr.length?arr:(p.image_url?[p.image_url]:[]); }
 function thumb(p, cls) {
-  return p.image_url
-    ? `<div class="${cls || 'thumb'}"><img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy"></div>`
+  const img=prodImages(p)[0];
+  return img
+    ? `<div class="${cls || 'thumb'}"><img src="${esc(img)}" alt="${esc(p.name)}" loading="lazy"></div>`
     : `<div class="${cls || 'thumb'}">${esc((p.name || '؟').trim().charAt(0))}</div>`;
 }
 /* زخرفة 2M1V الخاصة: لمعة/نجمة وردية صغيرة */
@@ -447,7 +449,7 @@ async function viewProduct(id) {
   if (!p) { app().innerHTML = '<div class="empty">المنتج ده مش موجود أو اتوقف</div>'; return; }
   app().innerHTML = `
     <div class="product-hero">
-      ${thumb(p)}
+      <div>${thumb(p)}${prodImages(p).length>1?`<div style="display:flex;gap:.5rem;margin-top:.5rem;flex-wrap:wrap">${prodImages(p).map(u=>`<img src="${esc(u)}" style="width:72px;height:72px;object-fit:cover;border-radius:10px;cursor:pointer" onclick="this.closest('.product-hero').querySelector('.thumb img').src=this.src">`).join('')}</div>`:''}</div>
       <div class="product-info">
         <span class="small muted">${esc(catLabel(p.category, p.subcategory))}</span>
         <h2>${esc(p.name)}</h2>
@@ -844,23 +846,29 @@ function accountModal(kind, row) {
   bg.querySelector('[data-close]').onclick = () => bg.remove();
   const imgFile = bg.querySelector('#prImgFile');
   imgFile.onchange = () => {
-    const file = imgFile.files[0];
-    if (file) bg.querySelector('#prImgPrev').innerHTML =
-      `<img src="${URL.createObjectURL(file)}" style="max-width:140px;border-radius:12px;margin-top:.5rem">`;
+    bg.querySelector('#prImgPrev').innerHTML = [...imgFile.files].map((file) =>
+      `<img src="${URL.createObjectURL(file)}" style="width:80px;height:80px;object-fit:cover;border-radius:10px;margin:.5rem .25rem 0">`).join('');
   };
   form.onsubmit = async (e) => {
     e.preventDefault();
     const f = formObj(form);
     try {
-      const file = imgFile.files[0];
-      if (file && !DEMO) {
-        bg.querySelector('#prMsg').innerHTML = '<div class="muted">جاري رفع الصورة…</div>';
-        const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
-        const path = `products/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-        const up = await sb.storage.from('product-images').upload(path, file, { contentType: file.type });
-        if (up.error) throw new Error('فشل رفع الصورة: ' + up.error.message);
-        f.image_url = sb.storage.from('product-images').getPublicUrl(path).data.publicUrl;
-      }
+      let images = Array.isArray(row?.images) ? row.images : (row?.image_url ? [row.image_url] : []);
+      const files = [...imgFile.files];
+      if (files.length && !DEMO) {
+        images = [];
+        for (let i = 0; i < files.length; i++) {
+          bg.querySelector('#prMsg').innerHTML = `<div class="muted">جاري رفع الصور… ${i + 1} من ${files.length}</div>`;
+          const file = files[i];
+          const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
+          const path = `products/${Date.now()}-${i}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+          const up = await sb.storage.from('product-images').upload(path, file, { contentType: file.type });
+          if (up.error) throw new Error('فشل رفع الصورة: ' + up.error.message);
+          images.push(sb.storage.from('product-images').getPublicUrl(path).data.publicUrl);
+        }
+        f.image_url = images[0] || f.image_url;
+      } else if (!images.length && f.image_url) images = [f.image_url];
+      f.images = images;
       if (row) {
         if (f.code !== row.code) await dbUpdateLoginCode(row.code, f.code);
         await dbSave(kind, { id: row.id, name: f.name, code: f.code,
@@ -926,9 +934,9 @@ function productModal(row) {
     </select></div>
     <div><label>القسم الفرعي</label><select name="subcategory" id="prSub"></select></div>
     <div><label>صورة المنتج 📷</label>
-      <input type="file" id="prImgFile" accept="image/*">
-      <div id="prImgPrev">${row?.image_url ? `<img src="${esc(row.image_url)}" style="max-width:140px;border-radius:12px;margin-top:.5rem">` : ''}</div>
-      <small class="muted">اختار صورة من موبايلك وهتترفع وتظهر في الموقع على طول</small></div>
+      <input type="file" id="prImgFile" accept="image/*" multiple>
+      <div id="prImgPrev">${(Array.isArray(row?.images)&&row.images.length?row.images:(row?.image_url?[row.image_url]:[])).map(u=>`<img src="${esc(u)}" style="width:80px;height:80px;object-fit:cover;border-radius:10px;margin:.5rem .25rem 0">`).join('')}</div>
+      <small class="muted">اختار صورة أو أكتر من موبايلك، هيترفعوا ويظهروا في الموقع على طول</small></div>
     ${field('أو رابط صورة جاهز', 'image_url', row?.image_url, 'placeholder="https://…" dir="ltr"')}
     ${field('السعر الأصلي / الجملة (جنيه) *', 'wholesale_price', row?.wholesale_price ?? 200, 'type="number" min="0" step="0.01" required')}
     ${field('سعر البيع (جنيه) *', 'sale_price', row?.sale_price ?? 300, 'type="number" min="0" step="0.01" required')}
@@ -960,26 +968,32 @@ function productModal(row) {
   bg.querySelector('[data-close]').onclick = () => bg.remove();
   const imgFile = bg.querySelector('#prImgFile');
   imgFile.onchange = () => {
-    const file = imgFile.files[0];
-    if (file) bg.querySelector('#prImgPrev').innerHTML =
-      `<img src="${URL.createObjectURL(file)}" style="max-width:140px;border-radius:12px;margin-top:.5rem">`;
+    bg.querySelector('#prImgPrev').innerHTML = [...imgFile.files].map((file) =>
+      `<img src="${URL.createObjectURL(file)}" style="width:80px;height:80px;object-fit:cover;border-radius:10px;margin:.5rem .25rem 0">`).join('');
   };
   form.onsubmit = async (e) => {
     e.preventDefault();
     const f = formObj(form);
     try {
-      const file = imgFile.files[0];
-      if (file && !DEMO) {
-        bg.querySelector('#prMsg').innerHTML = '<div class="muted">جاري رفع الصورة…</div>';
-        const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
-        const path = `products/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-        const up = await sb.storage.from('product-images').upload(path, file, { contentType: file.type });
-        if (up.error) throw new Error('فشل رفع الصورة: ' + up.error.message);
-        f.image_url = sb.storage.from('product-images').getPublicUrl(path).data.publicUrl;
-      }
+      let images = Array.isArray(row?.images) ? row.images : (row?.image_url ? [row.image_url] : []);
+      const files = [...imgFile.files];
+      if (files.length && !DEMO) {
+        images = [];
+        for (let i = 0; i < files.length; i++) {
+          bg.querySelector('#prMsg').innerHTML = `<div class="muted">جاري رفع الصور… ${i + 1} من ${files.length}</div>`;
+          const file = files[i];
+          const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
+          const path = `products/${Date.now()}-${i}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+          const up = await sb.storage.from('product-images').upload(path, file, { contentType: file.type });
+          if (up.error) throw new Error('فشل رفع الصورة: ' + up.error.message);
+          images.push(sb.storage.from('product-images').getPublicUrl(path).data.publicUrl);
+        }
+        f.image_url = images[0] || f.image_url;
+      } else if (!images.length && f.image_url) images = [f.image_url];
+      f.images = images;
       await dbSave('product', { ...(row ? { id: row.id } : {}),
         name: f.name, shop_id: f.shop_id, category: f.category, subcategory: f.subcategory,
-        image_url: f.image_url, description: f.description,
+        image_url: f.image_url, images: f.images, description: f.description,
         wholesale_price: Number(f.wholesale_price), sale_price: Number(f.sale_price),
         profit: Number(f.profit), stock: Number(f.stock),
         active: row ? f.active === 'true' : true });
