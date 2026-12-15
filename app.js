@@ -41,7 +41,7 @@ function thumb(p, cls) {
 /* زخرفة 2M1V الخاصة: لمعة/نجمة وردية صغيرة */
 const spark = (cls) => `<svg class="spark ${cls}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0c.9 6.8 5.2 11.1 12 12-6.8.9-11.1 5.2-12 12-.9-6.8-5.2-11.1-12-12C6.8 11.1 11.1 6.8 12 0z"/></svg>`;
 function marquee() {
-  const items = ['الدفع عند الاستلام', 'توصيل لكل المحافظات', 'منتجات مختارة بعناية',
+  const items = ['جودة مضمونة', 'توصيل لكل المحافظات', 'منتجات مختارة بعناية',
     'ملابس وجزم وشنط', 'تأكيد الأوردر قبل الشحن'];
   const group = `<div class="marquee-group">${items.map((t) =>
     `<span>${t}</span><span class="star">✦</span>`).join('')}</div>`;
@@ -408,7 +408,7 @@ async function viewHome() {
       <small>${count ? `${count} منتج` : (Object.values(c.subs).join(' • ') || 'تشكيلة متنوعة')}</small></a>`;
   };
   app().innerHTML = `
-    <div class="brand-strip">✦ <span>2M1V</span> — ملابس • جزم • شنط — الدفع عند الاستلام ✦</div>
+    <div class="brand-strip">✦ <span>2M1V</span> — ملابس • جزم • شنط ✦</div>
     ${marquee()}
     <div class="section-head" id="cats">
       <h2>تسوقي حسب القسم</h2>
@@ -455,7 +455,7 @@ async function viewProduct(id) {
         <p>${esc(p.description || '')}</p>
         <span class="badge ${p.available ? 'ok' : 'bad'}">${p.available ? 'متاح للطلب' : 'نفد من المخزون'}</span>
         <div class="trust-card">
-          <b>الدفع عند الاستلام</b> — هنكلم العميل للتأكيد قبل الشحن،
+          <b>تأكيد قبل الشحن</b> — هنكلم العميل للتأكيد قبل الشحن،
           ومصاريف الشحن حسب المحافظة وبتتضاف على الإجمالي.
         </div>
         ${p.available ? `<a class="btn" href="#/order/${p.id}">اطلب دلوقتي</a>`
@@ -472,7 +472,7 @@ async function viewOrder(id) {
     <div class="panel" style="max-width:640px;margin:auto">
       <h2 style="margin-top:0">تسجيل أوردر</h2>
       <p><b>${esc(p.name)}</b> — <span class="price">${money(p.sale_price)}</span>
-         <span class="muted small">(الدفع عند الاستلام)</span></p>
+        </p>
       <form id="orderForm">
         <label>اسم العميل *</label><input name="customer_name" required minlength="2">
         <label>رقم الموبايل *</label><input name="customer_phone" required inputmode="tel" minlength="8" placeholder="01xxxxxxxxx">
@@ -504,7 +504,7 @@ async function viewOrder(id) {
       app().innerHTML = `<div class="panel" style="max-width:560px;margin:auto;text-align:center">
         <h2>تم تسجيل الأوردر بنجاح ✅</h2>
         <p>رقم الأوردر: <b style="font-size:1.3rem">${esc(num)}</b></p>
-        <p class="muted">هنكلم العميل للتأكيد قبل الشحن، والدفع عند الاستلام.</p>
+        <p class="muted">هنكلم العميل للتأكيد قبل الشحن.</p>
         <a class="btn" href="#/">رجوع للرئيسية</a></div>`;
     } catch (err) {
       $('#orderMsg').innerHTML = `<div class="error">${esc(err.message)}</div>`;
