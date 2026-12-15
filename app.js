@@ -482,7 +482,7 @@ async function viewOrder(id) {
         <label>العنوان بالتفصيل *</label><textarea name="address" required minlength="5" rows="2"></textarea>
         <label>ملاحظات (اختياري)</label><input name="notes">
         <div class="form-grid">
-          <div><label>الكمية *</label><input name="quantity" type="number" value="1" min="1" max="${p.stock}" required></div>
+          <div><label>الكمية *</label><input name="quantity" type="number" value="1" min="1" max="${Math.min(p.stock, 20)}" required></div>
           <div><label>كود أو اسم المسوقة *</label><input name="marketer" required placeholder="مثال: M001"></div>
         </div>
         <div id="orderMsg"></div>
@@ -1043,11 +1043,10 @@ async function viewShop() {
           <td>${o.quantity} × ${money(o.unit_sale_price)}<br><b>${money(o.total)}</b></td>
           <td>${money(o.unit_wholesale_price)}<br><span class="muted small">ربح: ${money(o.unit_profit * o.quantity)}</span></td>
           <td class="small">${fmtDate(o.created_at)}</td>
-          <td>${['confirmed', 'shipped'].includes(o.status)
+          <td>${({new:['confirmed','rejected'],confirmed:['shipped','rejected'],shipped:['delivered','returned']}[o.status])
             ? `<select data-shop-status="${o.id}" style="min-width:120px">
                 <option value="${o.status}" selected>${STATUS[o.status][0]}</option>
-                ${['shipped', 'delivered', 'rejected', 'returned']
-                  .filter((s) => s !== o.status)
+                ${({new:['confirmed','rejected'],confirmed:['shipped','rejected'],shipped:['delivered','returned']}[o.status])
                   .map((s) => `<option value="${s}">${STATUS[s][0]}</option>`).join('')}
               </select>`
             : statusBadge(o.status)}</td></tr>`).join('')}
