@@ -40,7 +40,7 @@ function thumb(p, cls) {
     ? `<div class="${cls || 'thumb'}"><img src="${esc(img)}" alt="${esc(p.name)}" loading="lazy"></div>`
     : `<div class="${cls || 'thumb'}">${esc((p.name || '؟').trim().charAt(0))}</div>`;
 }
-/* زخرفة 2M1V الخاصة: لمعة/نجمة وردية صغيرة */
+/* زخرفة 2M1V الخاصة: لمعة/نجمة ذهبية صغيرة */
 const spark = (cls) => `<svg class="spark ${cls}" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0c.9 6.8 5.2 11.1 12 12-6.8.9-11.1 5.2-12 12-.9-6.8-5.2-11.1-12-12C6.8 11.1 11.1 6.8 12 0z"/></svg>`;
 function marquee() {
   const items = ['جودة مضمونة', 'توصيل لكل المحافظات', 'منتجات مختارة بعناية',
@@ -397,14 +397,12 @@ function productCard(p) {
 
 async function viewHome() {
   const products = await dbPublicProducts();
-  const withImg = products.filter((p) => p.image_url);
-  const heroMain = withImg[0], heroSmall = withImg[1];
   const catCircle = (k, c) => {
-    const img = products.find((p) => p.category === k && p.image_url);
+    const imgP = products.find((p) => p.category === k && prodImages(p).length); const img = imgP ? prodImages(imgP)[0] : '';
     const count = products.filter((p) => p.category === k).length;
     return `<a class="cat-card" href="#/category/${k}">
       <span class="cat-circle">${img
-        ? `<img src="${esc(img.image_url)}" alt="${esc(c.label)}" loading="lazy">`
+        ? `<img src="${esc(img)}" alt="${esc(c.label)}" loading="lazy">`
         : esc(c.label.charAt(0))}</span>
       ${c.label}
       <small>${count ? `${count} منتج` : (Object.values(c.subs).join(' • ') || 'تشكيلة متنوعة')}</small></a>`;
@@ -833,7 +831,7 @@ function accountModal(kind, row) {
       'required pattern="[A-Za-z0-9_-]{1,30}" placeholder="MM"')}
     ${isShop ? field('موبايل المحل', 'phone', row?.phone) : ''}
     ${row ? checkField('الحالة', 'active', row.active)
-          : field('كلمة سر الدخول (10+ حروف وأرقام) *', 'password', '', 'required minlength="10"')}
+          : field('كلمة سر الدخول (10+ حروف وأرقام) *', 'password', '', 'type="password" required minlength="10" autocomplete="new-password"')}
     </div><div id="accMsg"></div>
     <div class="row-actions" style="margin-top:1rem">
       <button class="btn" type="submit">حفظ</button>
@@ -902,6 +900,7 @@ function marketerModal(row) {
 
 function productModal(row) {
   const d = adminData;
+  if (!d.shops.length) { toast('ضيف محل الأول من تبويب المحلات، وبعدين ضيف المنتج'); return; }
   const bg = modal(`<h3>${row ? 'تعديل منتج' : 'منتج جديد'}</h3>
     <form id="prForm"><div class="form-grid">
     ${field('اسم المنتج *', 'name', row?.name, 'required')}
@@ -909,7 +908,7 @@ function productModal(row) {
       ${d.shops.map((s) => `<option value="${s.id}" ${row?.shop_id === s.id ? 'selected' : ''}>${esc(s.name)} (${esc(s.code)})</option>`).join('')}
     </select></div>
     <div><label>القسم *</label><select name="category" id="prCat">
-      ${Object.entries(CATS).map(([k, c]) => `<option value="${k}" ${row?.category === k ? 'selected' : ''}>${c.label}</option>`).join('')}
+      ${Object.entries(CATS).map(([k, c]) => `<option value="${k}" ${(row?.category||'clothes') === k ? 'selected' : ''}>${c.label}</option>`).join('')}
     </select></div>
     <div><label>القسم الفرعي</label><select name="subcategory" id="prSub"></select></div>
     <div><label>صورة المنتج 📷</label>
