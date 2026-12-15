@@ -844,31 +844,10 @@ function accountModal(kind, row) {
     form.code.oninput = () => { form.code.dataset.touched = '1'; };
   }
   bg.querySelector('[data-close]').onclick = () => bg.remove();
-  const imgFile = bg.querySelector('#prImgFile');
-  imgFile.onchange = () => {
-    bg.querySelector('#prImgPrev').innerHTML = [...imgFile.files].map((file) =>
-      `<img src="${URL.createObjectURL(file)}" style="width:80px;height:80px;object-fit:cover;border-radius:10px;margin:.5rem .25rem 0">`).join('');
-  };
   form.onsubmit = async (e) => {
     e.preventDefault();
     const f = formObj(form);
     try {
-      let images = Array.isArray(row?.images) ? row.images : (row?.image_url ? [row.image_url] : []);
-      const files = [...imgFile.files];
-      if (files.length && !DEMO) {
-        images = [];
-        for (let i = 0; i < files.length; i++) {
-          bg.querySelector('#prMsg').innerHTML = `<div class="muted">جاري رفع الصور… ${i + 1} من ${files.length}</div>`;
-          const file = files[i];
-          const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
-          const path = `products/${Date.now()}-${i}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
-          const up = await sb.storage.from('product-images').upload(path, file, { contentType: file.type });
-          if (up.error) throw new Error('فشل رفع الصورة: ' + up.error.message);
-          images.push(sb.storage.from('product-images').getPublicUrl(path).data.publicUrl);
-        }
-        f.image_url = images[0] || f.image_url;
-      } else if (!images.length && f.image_url) images = [f.image_url];
-      f.images = images;
       if (row) {
         if (f.code !== row.code) await dbUpdateLoginCode(row.code, f.code);
         await dbSave(kind, { id: row.id, name: f.name, code: f.code,
