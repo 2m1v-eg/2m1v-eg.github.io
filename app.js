@@ -842,10 +842,25 @@ function accountModal(kind, row) {
     form.code.oninput = () => { form.code.dataset.touched = '1'; };
   }
   bg.querySelector('[data-close]').onclick = () => bg.remove();
+  const imgFile = bg.querySelector('#prImgFile');
+  imgFile.onchange = () => {
+    const file = imgFile.files[0];
+    if (file) bg.querySelector('#prImgPrev').innerHTML =
+      `<img src="${URL.createObjectURL(file)}" style="max-width:140px;border-radius:12px;margin-top:.5rem">`;
+  };
   form.onsubmit = async (e) => {
     e.preventDefault();
     const f = formObj(form);
     try {
+      const file = imgFile.files[0];
+      if (file && !DEMO) {
+        bg.querySelector('#prMsg').innerHTML = '<div class="muted">جاري رفع الصورة…</div>';
+        const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
+        const path = `products/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+        const up = await sb.storage.from('product-images').upload(path, file, { contentType: file.type });
+        if (up.error) throw new Error('فشل رفع الصورة: ' + up.error.message);
+        f.image_url = sb.storage.from('product-images').getPublicUrl(path).data.publicUrl;
+      }
       if (row) {
         if (f.code !== row.code) await dbUpdateLoginCode(row.code, f.code);
         await dbSave(kind, { id: row.id, name: f.name, code: f.code,
@@ -910,7 +925,11 @@ function productModal(row) {
       ${Object.entries(CATS).map(([k, c]) => `<option value="${k}" ${row?.category === k ? 'selected' : ''}>${c.label}</option>`).join('')}
     </select></div>
     <div><label>القسم الفرعي</label><select name="subcategory" id="prSub"></select></div>
-    ${field('رابط صورة المنتج', 'image_url', row?.image_url, 'placeholder="https://…" dir="ltr"')}
+    <div><label>صورة المنتج 📷</label>
+      <input type="file" id="prImgFile" accept="image/*">
+      <div id="prImgPrev">${row?.image_url ? `<img src="${esc(row.image_url)}" style="max-width:140px;border-radius:12px;margin-top:.5rem">` : ''}</div>
+      <small class="muted">اختار صورة من موبايلك وهتترفع وتظهر في الموقع على طول</small></div>
+    ${field('أو رابط صورة جاهز', 'image_url', row?.image_url, 'placeholder="https://…" dir="ltr"')}
     ${field('السعر الأصلي / الجملة (جنيه) *', 'wholesale_price', row?.wholesale_price ?? 200, 'type="number" min="0" step="0.01" required')}
     ${field('سعر البيع (جنيه) *', 'sale_price', row?.sale_price ?? 300, 'type="number" min="0" step="0.01" required')}
     ${field('خانة الربح (جنيه) — قابلة للتعديل', 'profit', row?.profit ?? 100, 'type="number" step="0.01"')}
@@ -939,10 +958,25 @@ function productModal(row) {
   form.sale_price.oninput = autoProfit; form.wholesale_price.oninput = autoProfit;
   form.profit.oninput = () => { form.profit.dataset.touched = '1'; };
   bg.querySelector('[data-close]').onclick = () => bg.remove();
+  const imgFile = bg.querySelector('#prImgFile');
+  imgFile.onchange = () => {
+    const file = imgFile.files[0];
+    if (file) bg.querySelector('#prImgPrev').innerHTML =
+      `<img src="${URL.createObjectURL(file)}" style="max-width:140px;border-radius:12px;margin-top:.5rem">`;
+  };
   form.onsubmit = async (e) => {
     e.preventDefault();
     const f = formObj(form);
     try {
+      const file = imgFile.files[0];
+      if (file && !DEMO) {
+        bg.querySelector('#prMsg').innerHTML = '<div class="muted">جاري رفع الصورة…</div>';
+        const ext = (file.name.split('.').pop() || 'jpg').toLowerCase();
+        const path = `products/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+        const up = await sb.storage.from('product-images').upload(path, file, { contentType: file.type });
+        if (up.error) throw new Error('فشل رفع الصورة: ' + up.error.message);
+        f.image_url = sb.storage.from('product-images').getPublicUrl(path).data.publicUrl;
+      }
       await dbSave('product', { ...(row ? { id: row.id } : {}),
         name: f.name, shop_id: f.shop_id, category: f.category, subcategory: f.subcategory,
         image_url: f.image_url, description: f.description,
