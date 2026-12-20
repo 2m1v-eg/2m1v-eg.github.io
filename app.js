@@ -17,7 +17,7 @@ const STATUS = {
 };
 const GOVS = ['القاهرة','الجيزة','الإسكندرية','الدقهلية','البحر الأحمر','البحيرة','الفيوم','الغربية',
   'الإسماعيلية','المنوفية','المنيا','القليوبية','الوادي الجديد','السويس','الشرقية','أسوان','أسيوط',
-  'بني سويف','بورسعيد','دمياط','كفر الشيخ','الأقصر','قنا','شمال سيناء','سوهاج'];
+  'بني سويف','بورسعيد','دمياط','كفر الشيخ','الأقصر','قنا','شمال سيناء','سوهاج','العاصمة الإدارية','مطروح'];
 /* مناطق الشحن وأسعارها الافتراضية (قائمة سوبر إكسبريس من الإسكندرية) —
    الأدمن يقدر يعدلها لكل محل. جنوب سيناء ومطروح مش في القائمة فمش متاحين للشحن (أمر حمودي) */
 const SHIP_ZONES = [
@@ -26,7 +26,7 @@ const SHIP_ZONES = [
   ['cairo_giza', 'القاهرة والجيزة', 80],
   ['upper_egypt', 'وجه قبلي والصعيد', 100],
   ['red_sea', 'البحر الأحمر', 120],
-  ['far', 'الوادي الجديد وشمال سيناء', 150],
+  ['far', 'الوادي الجديد وشمال سيناء', 150],  ['new_capital', 'العاصمة الإدارية', 80],  ['matrouh', 'مطروح', 150],
 ];
 const GOV_ZONE = {
   'الإسكندرية': 'alexandria',
@@ -39,13 +39,13 @@ const GOV_ZONE = {
   'أسيوط': 'upper_egypt', 'سوهاج': 'upper_egypt', 'قنا': 'upper_egypt',
   'الأقصر': 'upper_egypt', 'أسوان': 'upper_egypt',
   'البحر الأحمر': 'red_sea',
-  'الوادي الجديد': 'far', 'شمال سيناء': 'far',
+  'الوادي الجديد': 'far', 'شمال سيناء': 'far', 'العاصمة الإدارية': 'new_capital', 'مطروح': 'matrouh',
 };
 const defaultShipRates = () => Object.fromEntries(SHIP_ZONES.map(([k, , v]) => [k, v]));
 const shipRatesOf = (rates) => ({ ...defaultShipRates(), ...(rates || {}) });
 const shippingFee = (rates, gov) => {
   const zone = GOV_ZONE[gov];
-  return zone ? Number(shipRatesOf(rates)[zone] ?? 0) : null;
+  if (!zone) return null; const raw = rates || {}; if (raw[zone] != null) return Number(raw[zone]); const fallback = zone === 'new_capital' ? 'cairo_giza' : zone === 'matrouh' ? 'far' : null; if (fallback && raw[fallback] != null) return Number(raw[fallback]); return Number(shipRatesOf(rates)[zone] ?? 0);
 };
 const orderGrand = (o) => Number(o.total || 0) + Number(o.shipping_fee || 0);
 const shipLine = (o) => Number(o.shipping_fee || 0) > 0
