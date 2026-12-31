@@ -216,6 +216,12 @@ function bindHeroFx() {
     const y = (e.clientY - r.top) / r.height - .5;
     stage.style.transform = `rotateY(${x * 8}deg) rotateX(${-y * 6}deg)`;
   });
+  const cards = stage ? [...stage.querySelectorAll('.float-card')] : [];
+  if (cards.length > 1 && !stage.dataset.rot) { stage.dataset.rot = '1'; let i = 0;
+    setInterval(() => { if (!document.body.contains(stage)) return;
+      i = (i + 1) % cards.length;
+      cards.forEach((c, j) => { c.className = 'float-card fc' + ((j - i + cards.length) % cards.length); });
+    }, 3200); }
   app().querySelectorAll('[data-count]').forEach((el) => {
     const target = Number(el.dataset.count) || 0; const t0 = performance.now();
     const tick = (t) => { const k = Math.min(1, (t - t0) / 1200);
@@ -827,6 +833,15 @@ async function viewHome() {
     <div class="cats">
       ${Object.entries(CATS).map(([k, c]) => catCircle(k, c)).join('')}
     </div>
+    <div class="section-head"><h2>اكتشفي التشكيلة</h2><p>كل قسم له عالمه — اختاري وابدئي</p></div>
+    <div class="cat-tiles">${Object.entries(CATS).map(([k, c]) => {
+      const imgP = products.find((x) => x.category === k && prodImages(x).length);
+      const cnt = products.filter((x) => x.category === k).length;
+      return `<a class="cat-tile" href="#/category/${k}">${imgP ? `<img src="${esc(prodImages(imgP)[0])}" alt="${esc(c.label)}" loading="lazy">` : ''}
+        <span class="cat-tile-label"><b>${c.label}</b><small>${cnt} منتج — تسوقي دلوقتي ←</small></span></a>`;
+    }).join('')}</div>
+    <div class="section-head"><h2>🔥 الأكثر طلبًا دلوقتي</h2><p>اسحبي وشوفي أحدث القطع</p></div>
+    <div class="hstrip">${products.filter((x) => x.available).slice(0, 12).map(productCard).join('')}</div>
     <div class="trust-row">
       <div class="trust-item"><span class="trust-ic">🚚</span><b>شحن لكل المحافظات</b><small>لحد باب البيت</small></div>
       <div class="trust-item"><span class="trust-ic">📞</span><b>تأكيد قبل الشحن</b><small>هنكلمك نأكد الطلب</small></div>
