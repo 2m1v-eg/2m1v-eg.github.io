@@ -1938,3 +1938,17 @@ new MutationObserver(() => {
     td.append(' ', hide, ' ', showBtn);
   });
 }).observe(document.body, { childList: true, subtree: true });
+
+/* تأكيد داخل الزر قبل إخفاء/إظهار منتجات المتجر */
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-shop-products]');
+  if (!b) return;
+  if (!b.dataset.armed) {
+    b.dataset.armed = '1';
+    b.textContent = b.dataset.show === '1' ? 'تأكيد الإظهار؟' : 'تأكيد الإخفاء؟';
+    e.stopPropagation(); e.preventDefault(); return;
+  }
+  const originalConfirm = window.confirm;
+  window.confirm = () => true;
+  setTimeout(() => { window.confirm = originalConfirm; }, 0);
+}, true);
