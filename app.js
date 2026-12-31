@@ -315,8 +315,8 @@ async function dbPlaceOrder(o) {
       (m.code.toUpperCase() === o.marketer.trim().toUpperCase() || m.name === o.marketer.trim()));
     const tlMatches = demo.teamLeaders.filter((t) => t.active &&
       (t.code.toUpperCase() === o.marketer.trim().toUpperCase() || t.name === o.marketer.trim()));
-    if (!matches.length && !tlMatches.length)
-      throw new Error('كود أو اسم المسوقة/التيم ليدر مش موجود — اتأكد منه وحاول تاني');
+    if (o.marketer.trim() && !matches.length && !tlMatches.length)
+      throw new Error('كود أو اسم المسوقة/التيم ليدر مش موجود — اتأكد منه أو سيبه فاضي');
     if (matches.length > 1 || tlMatches.length > 1)
       throw new Error('الاسم ده متكرر — استخدم الكود بتاعك بدل الاسم');
     if (matches.length === 1 && tlMatches.length === 1)
@@ -328,8 +328,8 @@ async function dbPlaceOrder(o) {
     const order = { id: demoId('o'), order_number: '2M-' + (demo.seq++),
       product_id: p.id, shop_id: p.shop_id,
       marketer_id: m ? m.id : null,
-      team_leader_id: m ? m.team_leader_id : tl.id,
-      marketer_is_team_leader: !m,
+      team_leader_id: m ? m.team_leader_id : (tl ? tl.id : null),
+      marketer_is_team_leader: !!tl && !m,
       quantity: o.quantity, unit_sale_price: p.sale_price, unit_wholesale_price: p.wholesale_price,
       unit_profit: p.profit, total: p.sale_price * o.quantity, status: 'new',
       customer_name: o.customer_name, customer_phone: o.customer_phone,
@@ -771,8 +771,22 @@ async function viewHome() {
       ${c.label}
       <small>${count ? `${count} منتج` : (Object.values(c.subs).join(' • ') || 'تشكيلة متنوعة')}</small></a>`;
   };
+  const heroP = products.filter((x) => x.available && prodImages(x).length).slice(0, 3);
   app().innerHTML = `
-    <div class="brand-strip">✦ <span>2M1V</span> — ملابس • جزم • شنط ✦</div>
+    <section class="hero3d">
+      <div class="hero3d-copy">
+        <span class="hero-eyebrow">✦ تشكيلة جديدة وصلت</span>
+        <h1>شياكتك تبدأ من <span class="hl">2M1V</span></h1>
+        <p>ملابس وجزم وشنط مختارة بعناية، بأسعار واضحة وشحن لكل المحافظات. اطلبي بنفسك على طول — من غير أي كود.</p>
+        <div class="hero-btns"><a class="btn" href="#cats" onclick="document.getElementById('cats').scrollIntoView({behavior:'smooth'});return false">تسوقي دلوقتي</a>
+        <a class="btn ghost" href="#/category/clothes">شوفي الملابس</a></div>
+        <div class="hero-stats"><div><b>${products.length}</b><span>منتج متاح</span></div>
+        <div><b>كل المحافظات</b><span>شحن لحد باب البيت</span></div>
+        <div><b>تأكيد قبل الشحن</b><span>هنكلمك نأكد الطلب</span></div></div>
+      </div>
+      <div class="hero3d-stage">${heroP.map((x, i) => `<a class="float-card fc${i}" href="#/product/${x.id}"><img src="${esc(prodImages(x)[0])}" alt="${esc(x.name)}"><span>${money(x.sale_price)}</span></a>`).join('')}
+        <div class="orbit-ring"></div></div>
+    </section>
     ${marquee()}
     <div class="section-head" id="cats">
       <h2>تسوقي حسب القسم</h2>
@@ -861,7 +875,7 @@ async function viewOrder(id) {
         <div id="shipSummary" class="trust-card">اختار المحافظة عشان يظهر الشحن والإجمالي.</div>
         <div class="form-grid">
           <div><label>الكمية *</label><input name="quantity" type="number" value="1" min="1" max="${p.stock}" required></div>
-          <div><label>كود أو اسم المسوقة أو التيم ليدر *</label><input name="marketer" required placeholder="مثال: M001 أو كود التيم ليدر"></div>
+          <div><label>كود المسوقة (اختياري)</label><input name="marketer" placeholder="سيبيه فاضي لو بتشتري لنفسك"></div>
         </div>
         <label>صورة الديبوزت — اسكرين شوت التحويل 📷 *</label>
         <input name="deposit" type="file" accept="image/*" required>
@@ -961,8 +975,8 @@ async function viewCart() {
           ${GOVS.map((g) => `<option ${g === cartGov ? 'selected' : ''}>${g}</option>`).join('')}</select>
         <label>العنوان بالتفصيل *</label><textarea name="address" required minlength="5" rows="2"></textarea>
         <label>ملاحظات (اختياري)</label><input name="notes">
-        <label>كود أو اسم المسوقة أو التيم ليدر *</label>
-        <input name="marketer" required placeholder="مثال: M001 أو كود التيم ليدر">
+        <label>كود المسوقة (اختياري)</label>
+        <input name="marketer" placeholder="سيبيه فاضي لو بتشتري لنفسك">
         <label>صورة الديبوزت — اسكرين شوت التحويل 📷 *</label>
         <input name="deposit" type="file" accept="image/*" required>
         <div id="depPrev"></div>
