@@ -834,7 +834,7 @@ async function viewHome() {
       ${Object.entries(CATS).map(([k, c]) => catCircle(k, c)).join('')}
     </div>
     <div class="section-head"><h2>اكتشفي التشكيلة</h2><p>كل قسم له عالمه — اختاري وابدئي</p></div>
-    <div class="cat-tiles">${Object.entries(CATS).map(([k, c]) => {
+    <div class="cat-tiles">${Object.entries(CATS).filter(([k]) => products.some((x) => x.category === k)).map(([k, c]) => {
       const imgP = products.find((x) => x.category === k && prodImages(x).length);
       const cnt = products.filter((x) => x.category === k).length;
       return `<a class="cat-tile" href="#/category/${k}">${imgP ? `<img src="${esc(prodImages(imgP)[0])}" alt="${esc(c.label)}" loading="lazy">` : ''}
