@@ -56,6 +56,15 @@ const westernDigits = (v) => String(v ?? '').replace(/[٠-٩]/g, (d) => '٠١٢�
 const esc = (v) => westernDigits(v).replace(/[&<>"']/g, (c) =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = (v) => `${Number(v || 0).toLocaleString('ar-EG-u-nu-latn')} جنيه`;
+const PAY_NUMBER = '01062029514';
+const depositBox = () => `
+        <div class="trust-card" style="text-align:center">
+          <b>حوّلي ديبوزت 100 جنيه إنستا باي أو فودافون كاش على الرقم ده 👇</b>
+          <div dir="ltr" style="font-size:1.5rem;font-weight:800;letter-spacing:1px;margin:.4rem 0">${PAY_NUMBER}</div>
+          <button type="button" class="btn small ghost" onclick="navigator.clipboard&&navigator.clipboard.writeText('${PAY_NUMBER}');this.textContent='اتنسخ ✅'">نسخ الرقم 📋</button>
+          <a class="btn small" style="background:#25d366;color:#fff" target="_blank" rel="noopener" href="https://wa.me/20${PAY_NUMBER.slice(1)}?text=${encodeURIComponent('أهلًا، حوّلت الديبوزت وعايزة أكد الدفع ✅')}">تأكيد الدفع واتساب 💬</a>
+          <small class="muted" style="display:block;margin-top:.4rem">بعد التحويل ارفعي اسكرين شوت التحويل تحت، أو ابعتيه واتساب لتأكيد الدفع.</small>
+        </div>`;
 const fmtDate = (v) => new Date(v).toLocaleString('ar-EG-u-nu-latn',
   { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 const isToday = (v) => new Date(v).toDateString() === new Date().toDateString();
@@ -930,6 +939,7 @@ async function viewOrder(id) {
           <div><label>الكمية *</label><input name="quantity" type="number" value="1" min="1" max="${p.stock}" required></div>
           <div><label>كود المسوقة (اختياري)</label><input name="marketer" placeholder="سيبيه فاضي لو بتشتري لنفسك"></div>
         </div>
+        ${depositBox()}
         <label>صورة الديبوزت — اسكرين شوت التحويل 📷 *</label>
         <input name="deposit" type="file" accept="image/*" required>
         <div id="depPrev"></div>
@@ -1030,6 +1040,7 @@ async function viewCart() {
         <label>ملاحظات (اختياري)</label><input name="notes">
         <label>كود المسوقة (اختياري)</label>
         <input name="marketer" placeholder="سيبيه فاضي لو بتشتري لنفسك">
+        ${depositBox()}
         <label>صورة الديبوزت — اسكرين شوت التحويل 📷 *</label>
         <input name="deposit" type="file" accept="image/*" required>
         <div id="depPrev"></div>
