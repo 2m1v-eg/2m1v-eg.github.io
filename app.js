@@ -192,10 +192,42 @@ function marquee() {
     `<span>${t}</span><span class="star">✦</span>`).join('')}</div>`;
   return `<div class="marquee" aria-hidden="true"><div class="marquee-track">${group}${group}</div></div>`;
 }
+
+/* تفاعل 3D: الكارت يميل مع حركة الماوس/اللمس */
+function bindTilt(scope) {
+  (scope || app()).querySelectorAll('.card,.float-card,.cat-card').forEach((el) => {
+    if (el.dataset.tilt) return; el.dataset.tilt = '1';
+    el.addEventListener('pointermove', (e) => {
+      const r = el.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width - .5;
+      const y = (e.clientY - r.top) / r.height - .5;
+      el.style.transform = `perspective(900px) rotateY(${x * 10}deg) rotateX(${-y * 10}deg) translateY(-6px)`;
+    });
+    el.addEventListener('pointerleave', () => { el.style.transform = ''; });
+  });
+}
+/* بارالاكس الهيرو + عداد متحرك */
+function bindHeroFx() {
+  const stage = app().querySelector('.hero3d-stage');
+  const hero = app().querySelector('.hero3d');
+  if (hero && stage) hero.addEventListener('pointermove', (e) => {
+    const r = hero.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width - .5;
+    const y = (e.clientY - r.top) / r.height - .5;
+    stage.style.transform = `rotateY(${x * 8}deg) rotateX(${-y * 6}deg)`;
+  });
+  app().querySelectorAll('[data-count]').forEach((el) => {
+    const target = Number(el.dataset.count) || 0; const t0 = performance.now();
+    const tick = (t) => { const k = Math.min(1, (t - t0) / 1200);
+      el.textContent = Math.round(target * (1 - Math.pow(1 - k, 3)));
+      if (k < 1) requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  });
+}
 /* ظهور هادي للأقسام عند التمرير */
 function initReveal() {
   const els = app().querySelectorAll(
-    '.hero,.section-head,.cats,.grid .card,.product-hero,.panel,.stat');
+    '.hero,.hero3d,.section-head,.cats,.grid .card,.product-hero,.panel,.stat,.trust-row .trust-item');
   if (!('IntersectionObserver' in window)) return;
   const io = new IntersectionObserver((entries) => {
     entries.forEach((en) => {
@@ -746,7 +778,7 @@ function bindFilter(products, gridId) {
     document.getElementById(gridId).innerHTML = list.length
       ? `<div class="grid">${list.map(productCard).join('')}</div>`
       : '<div class="empty">مفيش منتجات مطابقة للبحث/الفلترة دي</div>';
-    bindCartButtons();
+    bindCartButtons(); bindTilt(document.getElementById(gridId));
   };
   const q = $('#fQ'); if (q) q.oninput = () => { shopFilter.q = q.value; render(); };
   const c = $('#fCat'); if (c) c.onchange = () => { shopFilter.cat = c.value; render(); };
@@ -780,7 +812,7 @@ async function viewHome() {
         <p>ملابس وجزم وشنط مختارة بعناية، بأسعار واضحة وشحن لكل المحافظات. اطلبي بنفسك على طول — من غير أي كود.</p>
         <div class="hero-btns"><a class="btn" href="#cats" onclick="document.getElementById('cats').scrollIntoView({behavior:'smooth'});return false">تسوقي دلوقتي</a>
         <a class="btn ghost" href="#/category/clothes">شوفي الملابس</a></div>
-        <div class="hero-stats"><div><b>${products.length}</b><span>منتج متاح</span></div>
+        <div class="hero-stats"><div><b><span data-count="${products.length}">0</span>+</b><span>منتج متاح</span></div>
         <div><b>كل المحافظات</b><span>شحن لحد باب البيت</span></div>
         <div><b>تأكيد قبل الشحن</b><span>هنكلمك نأكد الطلب</span></div></div>
       </div>
@@ -795,13 +827,19 @@ async function viewHome() {
     <div class="cats">
       ${Object.entries(CATS).map(([k, c]) => catCircle(k, c)).join('')}
     </div>
+    <div class="trust-row">
+      <div class="trust-item"><span class="trust-ic">🚚</span><b>شحن لكل المحافظات</b><small>لحد باب البيت</small></div>
+      <div class="trust-item"><span class="trust-ic">📞</span><b>تأكيد قبل الشحن</b><small>هنكلمك نأكد الطلب</small></div>
+      <div class="trust-item"><span class="trust-ic">✨</span><b>قطع مختارة</b><small>جودة تستاهلها</small></div>
+      <div class="trust-item"><span class="trust-ic">🛒</span><b>طلب من غير كود</b><small>اطلبي بنفسك على طول</small></div>
+    </div>
     <div class="section-head">
       <h2>وصل حديثًا</h2>
       <p>أحدث القطع المضافة للمتجر</p>
     </div>
     ${filterToolbar(true)}
     <div id="homeGrid"></div>`;
-  bindFilter(products, 'homeGrid');
+  bindFilter(products, 'homeGrid'); bindHeroFx(); bindTilt();
 }
 
 async function viewCategory(cat, sub) {
