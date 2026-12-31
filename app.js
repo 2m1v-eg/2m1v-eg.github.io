@@ -1908,3 +1908,33 @@ async function route() {
 if (DEMO) $('#demoBanner').hidden = false;
 window.addEventListener('hashchange', route);
 route();
+
+/* زر إخفاء/إظهار منتجات متجر كامل من تبويب المحلات */
+document.addEventListener('click', async (e) => {
+  const b = e.target.closest('[data-shop-products]');
+  if (!b || DEMO) return;
+  const code = b.dataset.shopProducts;
+  const show = b.dataset.show === '1';
+  if (!confirm((show ? 'إظهار' : 'إخفاء') + ' كل منتجات متجر ' + code + '؟')) return;
+  b.disabled = true;
+  const shopRes = await sb.from('shops').select('id').eq('code', code).single();
+  if (shopRes.error) { alert(shopRes.error.message); b.disabled = false; return; }
+  const upd = await sb.from('products').update({ active: show }).eq('shop_id', shopRes.data.id);
+  if (upd.error) { alert(upd.error.message); b.disabled = false; return; }
+  alert(show ? 'تم إظهار منتجات المتجر' : 'تم إخفاء منتجات المتجر');
+  location.reload();
+});
+new MutationObserver(() => {
+  document.querySelectorAll('td').forEach((td) => {
+    if (!td.querySelector('[data-edit-shop]') || td.querySelector('[data-shop-products]')) return;
+    const code = td.parentElement.children[1] && td.parentElement.children[1].textContent.trim();
+    if (!code) return;
+    const hide = document.createElement('button');
+    hide.className = 'btn small ghost'; hide.textContent = 'إخفاء المنتجات';
+    hide.dataset.shopProducts = code; hide.dataset.show = '0';
+    const showBtn = document.createElement('button');
+    showBtn.className = 'btn small ghost'; showBtn.textContent = 'إظهار المنتجات';
+    showBtn.dataset.shopProducts = code; showBtn.dataset.show = '1';
+    td.append(' ', hide, ' ', showBtn);
+  });
+}).observe(document.body, { childList: true, subtree: true });
