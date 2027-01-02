@@ -1298,6 +1298,8 @@ async function viewAdmin() {
     body = performanceHtml(d);
   } else if (adminTab === 'products') {
     body = `<div class="panel"><button class="btn small" id="addProduct">+ منتج جديد</button>
+      <button class="btn small ghost" id="importZh">استيراد منتجات ZH</button>
+      <div id="zhImportMsg" style="margin:.6rem 0"></div>
       <div class="table-wrap"><table><thead><tr><th>المنتج</th><th>المحل</th><th>القسم</th>
       <th>سعر أصلي</th><th>سعر بيع</th><th>ربح</th><th>مخزون</th><th>الحالة</th><th></th></tr></thead>
       <tbody>${d.products.map((p) => `<tr>
@@ -1500,6 +1502,79 @@ async function loadAudit(orderId, el) {
   catch (e) { el.innerHTML = `<div class="error">مش قادر أحمّل سجل التغييرات: ${esc(e.message)}</div>`; }
 }
 
+/* استيراد منتجات ZH دفعة واحدة من ملف zh-import.json المنشور على صفحات الإرسال.
+   بيضيف بس اللي كوده مش موجود في منتجات متجر ZH، فإعادة التشغيل آمنة. */
+async function importZhProducts() {
+  const msg = $('#zhImportMsg');
+  const btn = $('#importZh');
+  const say = (html) => { if (msg) msg.innerHTML = html; };
+  if (DEMO) { say('<div class="error">الاستيراد مش شغال في الوضع التجريبي</div>'); return; }
+  if (btn) btn.disabled = true;
+  try {
+    say('<div class="muted">جاري جلب ملف منتجات ZH…</div>');
+    const res = await fetch('https://kinghamdy55.github.io/send-list/zh-import.json');
+    if (!res.ok) throw new Error('ما قدرناش نجيب ملف ZH (HTTP ' + res.status + ') — اتأكد إنه اترفع على صفحات الإرسال');
+    const data = await res.json();
+    const items = Array.isArray(data) ? data : (data.products || []);
+    if (!items.length) throw new Error('ملف ZH فاضي أو صيغته غلط');
+    const shop = (adminData?.shops || []).find((s) => (s.code || '').toUpperCase() === 'ZH');
+    if (!shop) throw new Error('مفيش متجر كوده ZH لسه — ضيفه الأول من تبويب المحلات وبعدين شغّل الاستيراد');
+    const existing = new Set();
+    for (const p of (adminData?.products || [])) {
+      if (p.shop_id !== shop.id) continue;
+      const m = (p.name || '').match(/ZH[0-9A-Z-]+/gi) || [];
+      m.forEach((c) => existing.add(c.toUpperCase()));
+    }
+    if (!confirm('هيتم استيراد منتجات ZH لمتجر «' + shop.name + '» — الإجمالي في الملف ' +
+      items.length + ' منتج، والموجود قبل كده هيتخطى. أكمل؟')) {
+      say('<div class="muted">اتلغى الاستيراد</div>');
+      return;
+    }
+    let added = 0, skipped = 0;
+    const errors = [];
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      const code = (it.code || '').toUpperCase();
+      say(`<div class="muted">جاري الاستيراد… ${i + 1} من ${items.length} (${esc(code)}) — اتضاف ${added}، اتخطى ${skipped}، أخطاء ${errors.length}</div>`);
+      if (!code || existing.has(code)) { skipped++; continue; }
+      try {
+        const images = [];
+        const imgs = Array.isArray(it.images) ? it.images : [];
+        for (let j = 0; j < imgs.length; j++) {
+          const bin = atob(imgs[j]);
+          const bytes = new Uint8Array(bin.length);
+          for (let k = 0; k < bin.length; k++) bytes[k] = bin.charCodeAt(k);
+          const path = `products/zh-${code.toLowerCase()}-${j + 1}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+          const up = await sb.storage.from('product-images')
+            .upload(path, new Blob([bytes], { type: 'image/jpeg' }), { contentType: 'image/jpeg' });
+          if (up.error) throw new Error('فشل رفع صورة ' + (j + 1) + ': ' + up.error.message);
+          images.push(sb.storage.from('product-images').getPublicUrl(path).data.publicUrl);
+        }
+        await dbSave('product', {
+          name: it.name, shop_id: shop.id,
+          category: it.category || 'clothes', subcategory: it.subcategory || 'women',
+          image_url: images[0] || '', images,
+          description: it.description || '',
+          wholesale_price: Number(it.wholesale_price), sale_price: Number(it.sale_price),
+          profit: Number(it.profit), stock: Number(it.stock ?? 50),
+          active: it.active !== false });
+        existing.add(code);
+        added++;
+      } catch (e) {
+        errors.push(code + ': ' + e.message);
+      }
+    }
+    say(`<div class="${errors.length ? 'error' : 'muted'}">خلص استيراد ZH ✅ — اتضاف ${added}، اتخطى ${skipped} (موجود قبل كده)، أخطاء ${errors.length}` +
+      (errors.length ? '<br>' + errors.map(esc).join('<br>') : '') +
+      '<br>حدّث الصفحة أو بدّل التبويب عشان تشوف المنتجات في القائمة.</div>');
+    toast('خلص استيراد ZH: اتضاف ' + added + ' منتج ✅');
+  } catch (e) {
+    say(`<div class="error">${esc(e.message)}</div>`);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
 function bindAdminActions() {
   const d = adminData;
   const repDate = $('#repDate');
@@ -1561,6 +1636,7 @@ function bindAdminActions() {
   const addTL = $('#addTL'); if (addTL) addTL.onclick = () => teamLeaderModal(null);
   const addM = $('#addMarketer'); if (addM) addM.onclick = () => marketerModal(null);
   const addP = $('#addProduct'); if (addP) addP.onclick = () => productModal(null);
+  const impZh = $('#importZh'); if (impZh) impZh.onclick = importZhProducts;
   app().querySelectorAll('[data-edit-shop]').forEach((b) =>
     b.onclick = () => shopModal(d.shops.find((s) => s.id === b.dataset.editShop)));
   app().querySelectorAll('[data-edit-tl]').forEach((b) =>
