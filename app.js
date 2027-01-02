@@ -1649,7 +1649,8 @@ function resetPasswordModal(role, row) {
   };
 }
 
-/* نموذج محل/تيم ليدر: عند الإنشاء بيتعمل حساب دخول بكلمة سر، وعند التعديل
+/* نموذج محل/تيم ليدر: عند الإنشاء بيتعمل حساب دخول بكلمة سر (اختيارية للمحل:
+   لو فاضية يتعمل المحل بس من غير حساب دخول)، وعند التعديل
    تغيير الكود بيحدّث حساب الدخول كمان. */
 function accountModal(kind, row) {
   const isShop = kind === 'shop';
@@ -1666,6 +1667,7 @@ function accountModal(kind, row) {
           'type="number" min="0" step="1" required')).join('')}</div>
       <small class="muted">دي الأسعار اللي هتظهر للمسوقة لما تختار محافظة العميلة، وتتسجل على الأوردر.</small></div>` : ''}
     ${row ? checkField('الحالة', 'active', row.active)
+          : isShop ? field('كلمة سر الدخول (اختياري — 10+ حروف وأرقام لو كتبتها)', 'password', '', 'type="password" minlength="10" autocomplete="new-password" placeholder="سيبها فاضية لو مش عايز حساب دخول"')
           : field('كلمة سر الدخول (10+ حروف وأرقام) *', 'password', '', 'type="password" required minlength="10" autocomplete="new-password"')}
     </div><div id="accMsg"></div>
     <div class="row-actions" style="margin-top:1rem">
@@ -1700,12 +1702,14 @@ function accountModal(kind, row) {
           : await dbSave(kind, { name: f.name, code: f.code,
               ...(isShop ? { phone: f.phone, shipping_rates: shipRates } : {}), active: true });
         form.dataset.savedId = saved.id;
-        try {
-          await dbCreateAccount(isShop ? 'shop' : 'team_leader', f.code, f.password, f.name, saved.id);
-        } catch (accErr) {
-          throw new Error('اتحفظ ' + (isShop ? 'المحل' : 'التيم ليدر') +
-            ' لكن حساب الدخول ما اتعملش: ' + accErr.message +
-            ' — اعمله من زرار «إنشاء / كلمة سر الدخول» في القائمة');
+        if (!isShop || (f.password || '').trim()) {
+          try {
+            await dbCreateAccount(isShop ? 'shop' : 'team_leader', f.code, f.password, f.name, saved.id);
+          } catch (accErr) {
+            throw new Error('اتحفظ ' + (isShop ? 'المحل' : 'التيم ليدر') +
+              ' لكن حساب الدخول ما اتعملش: ' + accErr.message +
+              ' — اعمله من زرار «إنشاء / كلمة سر الدخول» في القائمة');
+          }
         }
       }
       bg.remove(); toast('اتحفظ ✅'); viewAdmin();
