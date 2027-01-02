@@ -1503,7 +1503,29 @@ async function loadAudit(orderId, el) {
 }
 
 /* استيراد منتجات ZH دفعة واحدة من ملف zh-import.json المنشور على صفحات الإرسال.
-   بيضيف بس اللي كوده مش موجود في منتجات متجر ZH، فإعادة التشغيل آمنة. */
+   بيضيف بس اللي كوده مش موجود في منتجات متجر ZH، فإعادة التشغيل آمنة.
+   التأكيد جوه الصفحة: أول دوسة تجهّز الزرار، وتاني دوسة تنفّذ، وبعد 10 ثواني يرجع. */
+let zhImportConfirmTimer = null;
+function handleImportZhClick() {
+  const btn = $('#importZh');
+  if (!btn || btn.disabled) return;
+  if (btn.dataset.zhConfirmArmed === '1') {
+    clearTimeout(zhImportConfirmTimer);
+    zhImportConfirmTimer = null;
+    delete btn.dataset.zhConfirmArmed;
+    btn.textContent = 'استيراد منتجات ZH';
+    importZhProducts();
+    return;
+  }
+  btn.dataset.zhConfirmArmed = '1';
+  btn.textContent = 'متأكد؟ دوس تاني للاستيراد';
+  clearTimeout(zhImportConfirmTimer);
+  zhImportConfirmTimer = setTimeout(() => {
+    delete btn.dataset.zhConfirmArmed;
+    btn.textContent = 'استيراد منتجات ZH';
+    zhImportConfirmTimer = null;
+  }, 10000);
+}
 async function importZhProducts() {
   const msg = $('#zhImportMsg');
   const btn = $('#importZh');
@@ -1524,11 +1546,6 @@ async function importZhProducts() {
       if (p.shop_id !== shop.id) continue;
       const m = (p.name || '').match(/ZH[0-9A-Z-]+/gi) || [];
       m.forEach((c) => existing.add(c.toUpperCase()));
-    }
-    if (!confirm('هيتم استيراد منتجات ZH لمتجر «' + shop.name + '» — الإجمالي في الملف ' +
-      items.length + ' منتج، والموجود قبل كده هيتخطى. أكمل؟')) {
-      say('<div class="muted">اتلغى الاستيراد</div>');
-      return;
     }
     let added = 0, skipped = 0;
     const errors = [];
@@ -1636,7 +1653,7 @@ function bindAdminActions() {
   const addTL = $('#addTL'); if (addTL) addTL.onclick = () => teamLeaderModal(null);
   const addM = $('#addMarketer'); if (addM) addM.onclick = () => marketerModal(null);
   const addP = $('#addProduct'); if (addP) addP.onclick = () => productModal(null);
-  const impZh = $('#importZh'); if (impZh) impZh.onclick = importZhProducts;
+  const impZh = $('#importZh'); if (impZh) impZh.onclick = handleImportZhClick;
   app().querySelectorAll('[data-edit-shop]').forEach((b) =>
     b.onclick = () => shopModal(d.shops.find((s) => s.id === b.dataset.editShop)));
   app().querySelectorAll('[data-edit-tl]').forEach((b) =>
